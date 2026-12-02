@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+._*
+
+# 离线备份：约 370 MB 的第三方文件与镜像（固件、越狱发布包、源码快照、wiki 镜像），
+# 由 tools/verify_backup.sh 在本地自己校验，不随仓库分发
+/backup/
+
+# 诊断存档：Kindle 崩溃报告，含设备序列号与个人阅读记录，仅本地保留
+/diagnostics/
+
+# 运行期数据
+kindle-lan-test/events.jsonl
+kindle-lan-test/server.log
