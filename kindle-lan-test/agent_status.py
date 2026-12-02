@@ -130,8 +130,18 @@ def _recent_files(root, pattern, now, days=RECENT_DAYS, limit=8):
     return [path for _mtime, path in files[:limit]]
 
 
+def _pid_alive(pid):
+    """presence 表里的行不会随进程退出清理，必须验活（2026-12-02 实测有 11 月的僵尸行）。"""
+    if not pid:
+        return False
+    result = subprocess.run(
+        ["ps", "-p", str(pid), "-o", "pid="], capture_output=True, text=True
+    )
+    return result.returncode == 0 and result.stdout.strip() != ""
+
+
 def zcode_rich():
-    """ZCode CLI 的会话库：活跃会话（presence 表）与最近会话的标题/结果。"""
+    """ZCode CLI 的会话库：活跃会话（presence 表，按进程验活）与最近会话的标题/结果。"""
     db = Path.home() / ".zcode" / "cli" / "db" / "db.sqlite"
     if not db.is_file():
         return None
@@ -144,12 +154,13 @@ def zcode_rich():
         connection = sqlite3.connect(f"file:{snapshot / 'db'}?mode=ro", uri=True)
         active = connection.execute(
             """
-            SELECT s.title, s.time_updated FROM session s
+            SELECT s.title, s.time_updated, p.process_id FROM session s
             JOIN session_runtime_presence p ON p.session_id = s.id
             WHERE s.time_deleted IS NULL
             ORDER BY s.time_updated DESC
             """
         ).fetchall()
+        active = [row for row in active if _pid_alive(row[2])]
         if active:
             title = _trim(active[0][0]) or "（无标题）"
             more = f"共 {len(active)} 个会话进行中" if len(active) > 1 else "会话进行中"
@@ -225,8 +236,15 @@ def codex_rich():
     title = _trim(texts[-1], MAX_SUBTITLE) if texts else ""
     last_start = max(starts, default=None)
     last_done = max(dones, default=None)
+    # 文件 30 分钟没动静就不再自称"进行中"：会话异常退出时不写 task_complete，
+    # 否则状态会永远停在进行中（与 ZCode 僵尸 presence 行同一类问题）。
+    mtime = datetime.fromtimestamp(rollout.stat().st_mtime, BEIJING)
+    active_file = datetime.now(BEIJING) - mtime <= timedelta(minutes=30)
     if last_start is not None and (last_done is None or last_start > last_done):
-        headline = f"任务进行中 · 始于 {_hhmm(last_start)}"
+        if active_file:
+            headline = f"任务进行中 · 始于 {_hhmm(last_start)}"
+        else:
+            headline = f"最近活动 {_hhmm(mtime)} · 无完成记录"
     elif last_done is not None:
         headline = f"最近完成 · {_hhmm(last_done)}"
     else:

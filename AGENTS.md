@@ -35,7 +35,7 @@ Mac                                    Kindle PW3（已越狱）
 | 路径 | 内容 |
 | --- | --- |
 | `kindle-lan-test/server.py` | Mac 端看板服务：渲染 PNG、提供 `/` 和 `/dash.png` |
-| `kindle-lan-test/agent_status.py` | 三个 agent 的状态检测（进程 + 会话记录解析），可独立运行输出 JSON |
+| `kindle-lan-test/agent_status.py` | 三个 agent 的状态检测（进程 + 会话记录解析），可独立运行输出 JSON。**"进行中"类信息一律验活**：ZCode presence 行按 pid 验活、Codex 任务看 rollout 文件 30 分钟时效（见问题记录 #26） |
 | `kindle-device/` | **按 Kindle 上 `/mnt/us` 的目录结构**存放要部署到设备的文件 |
 | `kindle-device/dashboard/dash.sh`、`start.sh` | 对 kindle-dash-pw3 v0.3.0 打过补丁的循环与启动脚本（补丁清单见下） |
 | `kindle-device/dashboard/local/env.sh` | 看板配置正本（仓库里是示例 IP） |
